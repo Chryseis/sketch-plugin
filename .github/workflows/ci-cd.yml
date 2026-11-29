@@ -1,0 +1,85 @@
+name: Sketch Plugin CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sketch-plugin-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Validate release tag
+        if: github.ref_type == 'tag'
+        run: |
+          node --input-type=commonjs -e '
+            const tag = process.env.GITHUB_REF_NAME;
+            const { version } = require("./package.json");
+            if (!/^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag) || tag !== "v" + version) {
+              console.error("The tag must be vX.Y.Z and match the package.json version.");
+              process.exit(1);
+            }
+          '
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - name: Build development installer
+        if: github.ref_type != 'tag'
+        run: npm run package
+      - name: Build production installer
+        if: github.ref_type == 'tag'
+        env:
+          SKETCH_WEB_BASE_URL: ${{ vars.SKETCH_WEB_BASE_URL }}
+        run: npm run package:prod
+      - name: Upload installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sketch-plugin-${{ github.ref_type == 'tag' && 'production' || 'development' }}
+          path: dist/SketchUpload-*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sketch-plugin-production
+          path: release
+      - name: Publish installer to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          asset="release/SketchUpload-${RELEASE_TAG#v}.zip"
+          test -s "$asset"
+          if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/sketch-assets"; then
+            if ! grep -Fxq "$(basename "$asset")" "$RUNNER_TEMP/sketch-assets"; then
+              gh release upload "$RELEASE_TAG" "$asset"
+            fi
+          else
+            gh release create "$RELEASE_TAG" "$asset" --verify-tag --generate-notes
+          fi

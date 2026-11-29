@@ -1,0 +1,51 @@
+{
+  "name": "sketch-plugin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sketch design upload plugin for sketch-server",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:ui": "vite --host 127.0.0.1 --port 5178 --strictPort --open /?preview=1",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests scripts *.mjs",
+    "format": "prettier --write src tests scripts *.mjs *.json README.md",
+    "test": "vitest run",
+    "package": "npm run build && node scripts/package.mjs",
+    "install:dev": "node scripts/install.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "test:sketch": "node scripts/sketch-smoke.mjs",
+    "dev:prod": "SKETCH_ENV=prod node scripts/dev.mjs",
+    "build:dev": "SKETCH_ENV=dev node scripts/build.mjs",
+    "build:prod": "SKETCH_ENV=prod node scripts/build.mjs",
+    "package:dev": "SKETCH_ENV=dev npm run package",
+    "package:prod": "SKETCH_ENV=prod npm run package"
+  },
+  "dependencies": {
+    "@skpm/timers": "0.2.1",
+    "events": "3.3.0",
+    "mocha-js-delegate": "0.2.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "sketch-module-web-view": "3.5.3",
+    "zod": "3.24.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "22.13.10",
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "@vitejs/plugin-react": "4.3.4",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "fflate": "0.8.3",
+    "prettier": "3.5.3",
+    "typescript": "5.7.3",
+    "typescript-eslint": "8.72.0",
+    "vite": "6.4.5",
+    "vitest": "5.0.5"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

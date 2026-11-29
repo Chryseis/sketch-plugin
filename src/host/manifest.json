@@ -1,0 +1,28 @@
+{
+  "name": "Sketch 设计稿上传",
+  "identifier": "cn.chryseis.sketch-plugin",
+  "description": "选择画板并上传至 Sketch 设计协作系统",
+  "author": "Chryseis",
+  "compatibleVersion": "2026.1",
+  "commands": [
+    {
+      "name": "上传设计稿",
+      "identifier": "upload",
+      "script": "entry.js",
+      "handler": "onRun"
+    },
+    {
+      "script": "entry.js",
+      "handlers": {
+        "actions": {
+          "SelectionChanged.finish": "onSelectionChanged",
+          "CurrentDocumentChanged": "onSelectionChanged"
+        }
+      }
+    }
+  ],
+  "menu": {
+    "title": "Sketch 设计稿上传",
+    "items": ["upload"]
+  }
+}
